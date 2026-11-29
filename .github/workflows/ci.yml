@@ -15,3 +15,5 @@ jobs:
       - run: terraform validate
       - run: terraform test
       - run: bash -n karpenter/verify.sh
+      - run: python3 -W error -m unittest discover -s karpenter -v
+      - run: python3 karpenter/capacity.py karpenter/fixture.json

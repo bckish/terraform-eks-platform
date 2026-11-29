@@ -41,3 +41,14 @@ kind delete cluster --name karpenter-schema --kubeconfig ./karpenter-schema.kube
 The script installs only official Karpenter v1.14.1 CRDs into a disposable local cluster. It server-side dry-runs a synthetic NodePool with CPU/memory limits, restricted instance types and a one-node disruption budget, and a synthetic EC2NodeClass with no public IP, required IMDSv2 and encrypted gp3 storage. It verifies server rejection of an invalid consolidation policy and ensures no NodePool or NodeClass objects persist. The names and AMI alias are illustrative schema inputs, not validated AWS resources.
 
 Verified 29 November 2026: both valid manifests were admitted in server dry-run, the invalid fixture was rejected, and no custom objects persisted. No controller was installed and no nodes were provisioned. This is schema and guardrail validation, not capacity simulation, real scheduling, IAM or live EC2 pricing. See [Karpenter NodeClasses](https://karpenter.sh/docs/concepts/nodeclasses/).
+
+### Offline capacity simulation
+
+```bash
+python3 -W error -m unittest discover -s karpenter -v
+python3 karpenter/capacity.py karpenter/fixture.json
+```
+
+The illustrative first-fit decreasing planner places synthetic pod CPU/memory requests on a fictional node catalog, chooses the smallest feasible node, enforces aggregate limits and leaves infeasible workloads pending. It uses no pricing, scheduler API or AWS calls and does not reproduce the Karpenter algorithm.
+
+Verified 29 November 2026: all three tests passed. Four workloads fit into three fictional nodes (6000 millicores / 12288 MiB capacity); an oversized workload remained pending. Reducing the CPU budget left additional workloads pending without exceeding limits.

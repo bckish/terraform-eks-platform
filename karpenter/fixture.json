@@ -1,0 +1,15 @@
+{
+  "max_cpu": 8000,
+  "max_memory": 16384,
+  "catalog": [
+    {"name": "synthetic-small", "cpu_m": 2000, "memory_mib": 4096},
+    {"name": "synthetic-large", "cpu_m": 4000, "memory_mib": 8192}
+  ],
+  "workloads": [
+    {"name": "checkout", "cpu_m": 1500, "memory_mib": 2048},
+    {"name": "ledger", "cpu_m": 1200, "memory_mib": 3000},
+    {"name": "fraud", "cpu_m": 800, "memory_mib": 2048},
+    {"name": "notification", "cpu_m": 500, "memory_mib": 1024},
+    {"name": "oversized", "cpu_m": 1000, "memory_mib": 9000}
+  ]
+}
