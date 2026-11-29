@@ -29,3 +29,15 @@ The test suite uses only a mocked AWS provider and plan commands. It checks envi
 The module does not create VPCs/subnets, compute nodes, workloads, remote state, IAM access entries or disaster recovery. An actual EKS apply can incur charges even without worker nodes. Before a separately approved deployment, supply existing private subnets in distinct availability zones, review AWS version support, state isolation, access and costs, and inspect a real plan. No apply is included in CI.
 
 Verified 26 November 2026: formatting, validation and all three mocked plan tests passed locally. No AWS resources were created.
+
+## Karpenter schema-only capacity lab
+
+```bash
+kind create cluster --name karpenter-schema --image kindest/node:v1.34.3 --kubeconfig ./karpenter-schema.kubeconfig
+bash karpenter/verify.sh ./karpenter-schema.kubeconfig
+kind delete cluster --name karpenter-schema --kubeconfig ./karpenter-schema.kubeconfig
+```
+
+The script installs only official Karpenter v1.14.1 CRDs into a disposable local cluster. It server-side dry-runs a synthetic NodePool with CPU/memory limits, restricted instance types and a one-node disruption budget, and a synthetic EC2NodeClass with no public IP, required IMDSv2 and encrypted gp3 storage. It verifies server rejection of an invalid consolidation policy and ensures no NodePool or NodeClass objects persist. The names and AMI alias are illustrative schema inputs, not validated AWS resources.
+
+Verified 29 November 2026: both valid manifests were admitted in server dry-run, the invalid fixture was rejected, and no custom objects persisted. No controller was installed and no nodes were provisioned. This is schema and guardrail validation, not capacity simulation, real scheduling, IAM or live EC2 pricing. See [Karpenter NodeClasses](https://karpenter.sh/docs/concepts/nodeclasses/).
