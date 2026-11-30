@@ -52,3 +52,11 @@ python3 karpenter/capacity.py karpenter/fixture.json
 The illustrative first-fit decreasing planner places synthetic pod CPU/memory requests on a fictional node catalog, chooses the smallest feasible node, enforces aggregate limits and leaves infeasible workloads pending. It uses no pricing, scheduler API or AWS calls and does not reproduce the Karpenter algorithm.
 
 Verified 29 November 2026: all three tests passed. Four workloads fit into three fictional nodes (6000 millicores / 12288 MiB capacity); an oversized workload remained pending. Reducing the CPU budget left additional workloads pending without exceeding limits.
+## Separate dev, QA and prod fixtures
+
+```bash
+terraform init -backend=false -input=false
+bash environments/verify.sh
+```
+
+The three explicitly synthetic JSON input files use six distinct fictional subnet identifiers. Each file drives a separate `terraform test` run using only the mocked AWS provider; the test asserts a distinct environment-specific cluster name, private-only endpoint and two distinct inputs. Verified 30 November 2026: all three environment mock plans passed and all six fixture IDs were distinct. These are not deployable account or subnet references. Actual AWS account isolation, remote state, private routing and availability-zone verification require a separately approved deployment design.
