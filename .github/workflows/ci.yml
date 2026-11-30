@@ -17,3 +17,4 @@ jobs:
       - run: bash -n karpenter/verify.sh
       - run: python3 -W error -m unittest discover -s karpenter -v
       - run: python3 karpenter/capacity.py karpenter/fixture.json
+      - run: bash environments/verify.sh
