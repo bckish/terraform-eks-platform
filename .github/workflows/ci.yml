@@ -17,6 +17,7 @@ jobs:
       - run: bash -n karpenter/verify.sh
       - run: python3 -W error -m unittest discover -s karpenter -v
       - run: python3 karpenter/capacity.py karpenter/fixture.json
+      - run: python3 karpenter/forecast.py karpenter/forecast-fixture.json
       - run: bash environments/verify.sh
   upgrade-rehearsal:
     runs-on: ubuntu-latest
@@ -38,3 +39,7 @@ jobs:
           echo "$RUNNER_TEMP/lab-bin" >> "$GITHUB_PATH"
           echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
       - run: bash upgrade/verify.sh
+      - run: kind create cluster --name forecast-ci --image kindest/node:v1.34.3 --kubeconfig "$RUNNER_TEMP/forecast.kubeconfig" --wait 120s
+      - run: bash karpenter/verify.sh "$RUNNER_TEMP/forecast.kubeconfig" && bash karpenter/verify-forecast.sh "$RUNNER_TEMP/forecast.kubeconfig"
+      - if: always()
+        run: kind delete cluster --name forecast-ci --kubeconfig "$RUNNER_TEMP/forecast.kubeconfig"

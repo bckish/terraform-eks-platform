@@ -1,0 +1,13 @@
+{
+  "horizon": 1,
+  "max_cpu": 2000,
+  "max_memory": 4096,
+  "catalog": [
+    {"name": "synthetic-small", "cpu_m": 1000, "memory_mib": 2048},
+    {"name": "synthetic-large", "cpu_m": 2000, "memory_mib": 4096}
+  ],
+  "services": [
+    {"name": "checkout", "history": [1, 1, 2, 3, 4, 5], "max_replicas": 8, "cpu_m": 100, "memory_mib": 64},
+    {"name": "ledger", "history": [3, 3, 3, 3, 3, 3], "max_replicas": 6, "cpu_m": 100, "memory_mib": 64}
+  ]
+}

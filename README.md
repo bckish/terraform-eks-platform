@@ -78,3 +78,18 @@ bash upgrade/verify.sh
 The verifier creates two uniquely named disposable clusters with digest-pinned Kubernetes v1.34.3 and v1.35.0 images. Both API servers validate the same Restricted-compliant manifests using server-side dry-run, then run an internal HTTP service with persistent storage. It exports one synthetic record from the old service, restores it to the newer cluster, verifies byte-for-byte equality, restarts the target workload and verifies persistence again. The old service remains readable with no changed data, offering a pre-write rollback path. Both clusters are deleted on exit; no existing cluster context is used.
 
 Verified 30 November 2026: both actual API versions, node readiness, server-side dry-runs, bound PVCs, HTTP data equality and persistence after target restart passed. This is a blue/green replacement rehearsal, not an in-place kubeadm/EKS upgrade, live traffic cutover, multi-node drain, or zero-downtime guarantee. If writes diverge, rollback requires data reconciliation. Consult the [Kubernetes upgrade guidance](https://kubernetes.io/docs/tasks/administer-cluster/kubeadm/kubeadm-upgrade/) for the actual in-place procedure.
+
+## Predictive capacity rehearsal (local advisory)
+
+```bash
+python3 -W error -m unittest discover -s karpenter -v
+python3 karpenter/forecast.py karpenter/forecast-fixture.json
+kind create cluster --name forecast-lab --image kindest/node:v1.34.3 --kubeconfig ./forecast.kubeconfig
+bash karpenter/verify.sh ./forecast.kubeconfig
+bash karpenter/verify-forecast.sh ./forecast.kubeconfig
+kind delete cluster --name forecast-lab --kubeconfig ./forecast.kubeconfig
+```
+
+The bounded median-change model forecasts integer replica demand from only fixed synthetic historical samples. A walk-forward comparison with the last-observation baseline reports absolute error. Predicted replicas become requests for the existing two-resource planner, which refuses to exceed its fictional NodePool CPU/memory budget. The local verifier applies the validated checkout prediction only in its newly created Restricted namespace and checks actual Ready replicas.
+
+Verified 30 November 2026: six unit tests passed; the illustrative increasing series forecast six replicas from five, with zero absolute error versus two for the naive baseline across two holdout points; the stable series forecast three; all nine planned replicas fit the bounded fictional catalog. The official Karpenter CRDs admitted valid synthetic resources and rejected invalid policy without persisting NodePools or NodeClasses. The actual checkout Deployment reached five then six Ready pods. This is a small statistical forecasting/advisory and local replica exercise, not a trained production model, real Karpenter scheduling, EC2 creation, cloud pricing or an autonomous infrastructure controller.
