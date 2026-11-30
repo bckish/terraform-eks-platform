@@ -41,6 +41,23 @@ module "cluster" {
   subnet_ids  = var.subnet_ids
 }
 
+variable "enable_managed_nodes" {
+  type    = bool
+  default = false
+}
+
+module "managed_nodes" {
+  count        = var.enable_managed_nodes ? 1 : 0
+  source       = "./modules/managed-nodes"
+  cluster_name = module.cluster.name
+  environment  = var.environment
+  subnet_ids   = var.subnet_ids
+}
+
+output "managed_node_controls" {
+  value = var.enable_managed_nodes ? module.managed_nodes[0].controls : null
+}
+
 output "cluster_name" {
   value = module.cluster.name
 }
