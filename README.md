@@ -26,7 +26,7 @@ The test suite uses only a mocked AWS provider and plan commands. It checks envi
 
 ## Cloud limitations
 
-The module does not create VPCs/subnets, compute nodes, workloads, remote state, IAM access entries or disaster recovery. An actual EKS apply can incur charges even without worker nodes. Before a separately approved deployment, supply existing private subnets in distinct availability zones, review AWS version support, state isolation, access and costs, and inspect a real plan. No apply is included in CI.
+The baseline does not create VPCs/subnets, compute nodes, workloads, remote state, IAM access entries or disaster recovery. The optional worker module below remains disabled by default. An actual EKS apply can incur charges even without worker nodes. Before a separately approved deployment, supply existing private subnets in distinct availability zones, review AWS version support, state isolation, access and costs, and inspect a real plan. No apply is included in CI.
 
 Verified 26 November 2026: formatting, validation and all three mocked plan tests passed locally. No AWS resources were created.
 
@@ -60,3 +60,21 @@ bash environments/verify.sh
 ```
 
 The three explicitly synthetic JSON input files use six distinct fictional subnet identifiers. Each file drives a separate `terraform test` run using only the mocked AWS provider; the test asserts a distinct environment-specific cluster name, private-only endpoint and two distinct inputs. Verified 30 November 2026: all three environment mock plans passed and all six fixture IDs were distinct. These are not deployable account or subnet references. Actual AWS account isolation, remote state, private routing and availability-zone verification require a separately approved deployment design.
+
+## Optional QA and production managed nodes
+
+`enable_managed_nodes` defaults to `false`. The module adds a dedicated worker role, encrypted gp3 root disk, required IMDSv2, private subnet inputs, no SSH option and one unavailable node per managed update. QA has min/desired two and max three; production has min/desired three and max six. The role has only the AWS-managed worker, ECR image-pull and IPv4 CNI bootstrap policies. For a separately approved production design, migrate the CNI permissions to a dedicated service-account role, verify private subnet IP/routing and registry connectivity, availability zones, AMI/root-device compatibility, account access and cost. See [Amazon EKS node IAM role](https://docs.aws.amazon.com/eks/latest/userguide/create-node-role.html).
+
+Verified 30 November 2026: Terraform format, validation and all six mock plan tests passed, including default-off behavior, QA/production capacity, encryption, identity and private endpoint controls. There was no real AWS plan, node registration, CNI bootstrap or EKS deployment.
+
+## Kubernetes minor-version replacement rehearsal
+
+With Kind v0.31.0, kubectl v1.34.3 and a local Docker engine:
+
+```bash
+bash upgrade/verify.sh
+```
+
+The verifier creates two uniquely named disposable clusters with digest-pinned Kubernetes v1.34.3 and v1.35.0 images. Both API servers validate the same Restricted-compliant manifests using server-side dry-run, then run an internal HTTP service with persistent storage. It exports one synthetic record from the old service, restores it to the newer cluster, verifies byte-for-byte equality, restarts the target workload and verifies persistence again. The old service remains readable with no changed data, offering a pre-write rollback path. Both clusters are deleted on exit; no existing cluster context is used.
+
+Verified 30 November 2026: both actual API versions, node readiness, server-side dry-runs, bound PVCs, HTTP data equality and persistence after target restart passed. This is a blue/green replacement rehearsal, not an in-place kubeadm/EKS upgrade, live traffic cutover, multi-node drain, or zero-downtime guarantee. If writes diverge, rollback requires data reconciliation. Consult the [Kubernetes upgrade guidance](https://kubernetes.io/docs/tasks/administer-cluster/kubeadm/kubeadm-upgrade/) for the actual in-place procedure.
